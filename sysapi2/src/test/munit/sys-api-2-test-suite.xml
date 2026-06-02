@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="new-test-suite.xml" />
+ 
+	<!-- Test 1: BAD_REQUEST 400 -->
+	<munit:test name="test-bad-request-400"
+		doc:id="822bb942-aa02-4b71-9a98-7283f3819520"
+		description="Bad request 400" expectedErrorType="APIKIT:BAD_REQUEST">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router BAD_REQUEST"
+				doc:id="7094977e-bc99-490b-948a-7f4e412b6286"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="c4242b7e-4763-4ed6-a0a5-96651144261a" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 2: Happy path DB insert -->
+	<munit:test name="test-db-insert-success"
+		doc:id="16d7a61c-f3c0-40e2-a165-0b77aaec3ed0"
+		description="Happy path insert">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock db:insert"
+				doc:id="5c9fd94a-5ed4-4bfc-90a6-3706da3eb128" processor="db:insert">
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{"event_id": "test-1111-1111-1111-111111111111", "source_system": "ERP_A", "item_id": "SKU-00123", "quantity_delta": -5, "warehouse_id": "WH-SOUTH", "event_timestamp": "2026-05-15T09:00:00Z"}]'
+				doc:name="Set Payload" doc:id="9d462ca2-598b-4a8d-b712-c02447ed9077" />
+			<flow-ref doc:name="Flow-ref to post:\db2\insert"
+				doc:id="4ef505a9-00f9-41de-b82f-1b91a39d1a47"
+				name="post:\db2\insert:application\json:sys-api-2-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that
+				doc:name="Assert status is inserted"
+				doc:id="7011036c-af88-4ea2-90da-4bae4225d8db"
+				is="#[MunitTools::equalTo('inserted')]"
+				expression="#[payload.status]" />
+		</munit:validation>
+	</munit:test>
+ 
+	<!-- Test 3: DB:QUERY_EXECUTION error -->
+	<munit:test name="test-db-query-execution-error"
+		doc:id="d6a22a05-a25a-46f6-973f-564184456257"
+		expectedErrorType="DB:QUERY_EXECUTION">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock db:insert error"
+				doc:id="530b972f-2099-4089-8e14-1c96ad2a2028" processor="db:insert">
+				<munit-tools:then-return>
+					<munit-tools:error typeId="DB:QUERY_EXECUTION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{"event_id": "test-2222-2222-2222-222222222222", "source_system": "ERP_A", "item_id": "SKU-00123", "quantity_delta": -5, "warehouse_id": "WH-SOUTH", "event_timestamp": "2026-05-15T09:00:00Z"}]'
+				doc:name="Set Payload" doc:id="73be25c3-0a19-47d5-8b08-64ac7d80cb37" />
+			<flow-ref doc:name="Flow-ref to post:\db2\insert"
+				doc:id="212e6ac8-86dd-406d-949d-350658a86f44"
+				name="post:\db2\insert:application\json:sys-api-2-config" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 4: NOT_FOUND 404 -->
+	<munit:test name="test-not-found-404"
+		doc:id="58d3f5ab-609b-4231-b2c2-c99ca66ce0f9"
+		description="Not found 404" expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router NOT_FOUND"
+				doc:id="a2a14271-02d0-48a6-bd5d-ab58060e1d86"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="44546977-1755-4ba3-95b8-afdb5964bec1" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 5: METHOD_NOT_ALLOWED 405 -->
+	<munit:test name="test-method-not-allowed-405"
+		doc:id="c69dde9c-01a7-4dd1-8e91-9870f215859b"
+		description="Method not allowed 405"
+		expectedErrorType="APIKIT:METHOD_NOT_ALLOWED">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router METHOD_NOT_ALLOWED"
+				doc:id="c1405970-e77a-4157-82bc-cb1004ef4224"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error
+						typeId="APIKIT:METHOD_NOT_ALLOWED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="7c2e199c-4d54-4c25-9144-feef89b9dc0f" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 6: NOT_ACCEPTABLE 406 -->
+	<munit:test name="test-not-acceptable-406"
+		doc:id="870bae59-0824-4cce-8171-86b795a7e627"
+		description="Not acceptable 406"
+		expectedErrorType="APIKIT:NOT_ACCEPTABLE">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router NOT_ACCEPTABLE"
+				doc:id="6f023e7b-4860-4756-9fa2-89122267bcf3"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_ACCEPTABLE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="03ed2968-7dbe-4dee-b685-00ef2af930b8" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 7: UNSUPPORTED_MEDIA_TYPE 415 -->
+	<munit:test name="test-unsupported-media-type-415"
+		doc:id="713f542c-2daa-453b-94c5-54a636f74866"
+		description="Unsupported media type 415"
+		expectedErrorType="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router UNSUPPORTED_MEDIA_TYPE"
+				doc:id="4dd273fd-f2ab-4fbb-9427-43f1656d0213"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error
+						typeId="APIKIT:UNSUPPORTED_MEDIA_TYPE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="5a14c8c5-3f1c-4476-91e9-0fa37e38af79" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+ 
+	<!-- Test 8: NOT_IMPLEMENTED 501 -->
+	<munit:test name="test-not-implemented-501"
+		doc:id="f89d5f63-e958-406e-a9cc-1f676098ebe1"
+		description="Not implemented 501"
+		expectedErrorType="APIKIT:NOT_IMPLEMENTED">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:router NOT_IMPLEMENTED"
+				doc:id="0fb6efa2-67ea-4bd7-930b-61b33bd2ffcd"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error
+						typeId="APIKIT:NOT_IMPLEMENTED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-main"
+				doc:id="b9903ac3-c673-4e20-bb92-448246ed9648" name="sys-api-2-main" />
+		</munit:execution>
+	</munit:test>
+	<!-- Test 9: Console NOT_FOUND 404 -->
+	<munit:test name="test-console-not-found-404"
+		doc:id="2a6b576e-70b3-4449-bb59-103e5e343b97"
+		description="Console not found 404"
+		expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when
+				doc:name="Mock apikit:console NOT_FOUND" processor="apikit:console">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute
+						whereValue="sys-api-2-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-2-console"
+				name="sys-api-2-console" />
+		</munit:execution>
+	</munit:test>
+</mule>

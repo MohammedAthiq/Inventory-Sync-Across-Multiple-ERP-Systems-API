@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ 
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:jms="http://www.mulesoft.org/schema/mule/jms"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<flow name="fulfilment-consumerFlow" doc:id="810ee1f0-fa84-489a-8ea1-72696682c04a" >
+		<jms:listener doc:name="On New Message" doc:id="c47a5c1f-e3e8-42e4-9a4e-bfdb21152d5c" config-ref="JMS_Config" destination="fulfilment.inventory.events">
+			<jms:consumer-type >
+				<jms:queue-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<ee:transform doc:name="Transform Message" doc:id="04554928-cc78-4540-997c-fdcd6d5be0eb" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+if (payload is String)
+    read(
+        read(payload as String, "application/json"),
+        "application/json"
+    )
+else
+    payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="13955d0b-6806-43a9-8987-7a404c7c8b19" variableName="fulfilment_event"/>
+		<db:select doc:name="Select" doc:id="1508b0cf-8ba7-4c2c-86ed-910a08bc2109" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT COUNT(*) AS cnt
+FROM fulfilment_processed_events
+WHERE event_id = :event_id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{ event_id: vars.fulfilment_event.event_id }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice" doc:id="452b5f04-8b0e-491b-bc2e-c16f2e47e64a" >
+			<when expression="#[payload[0].cnt &gt; 0]">
+				<logger level="INFO" doc:name="Logger" doc:id="a481fc7d-ac64-45a1-8bd1-7983425074b5" message="Duplicate — skipping: #[vars.fulfilment_event.event_id]"/>
+			</when>
+			<otherwise>
+				<db:update doc:name="Update" doc:id="cb9ff321-6ca0-4ec2-9bf8-52db5aaca61d" config-ref="Database_Config">
+					<db:sql ><![CDATA[UPDATE fulfilment_atp_stock
+SET available_qty = available_qty + :delta,
+    last_synced = NOW()
+WHERE item_id = :item_id]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{
+    delta:   vars.fulfilment_event.quantity_delta,
+    item_id: vars.fulfilment_event.item_id
+}]]]></db:input-parameters>
+				</db:update>
+				<db:insert doc:name="Insert" doc:id="c2938bf9-9909-4d06-8ddd-3803eada453c" config-ref="Database_Config">
+					<db:sql ><![CDATA[INSERT INTO fulfilment_processed_events (event_id)
+VALUES (:event_id)]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{ event_id: vars.fulfilment_event.event_id }]]]></db:input-parameters>
+				</db:insert>
+				<logger level="INFO" doc:name="Logger" doc:id="1f702d94-5481-4a64-ae10-70970043f132" message="Fulfilment ATP updated — item: #[vars.fulfilment_event.item_id], delta: #[vars.fulfilment_event.quantity_delta]"/>
+			</otherwise>
+		</choice>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="389c1e70-2767-4290-83af-53e3af71ca0f" type="ANY">
+				<logger level="ERROR" doc:name="Logger" doc:id="d8074e88-2540-4f4e-90cd-6b24dde2aab4" message='#["Fulfilment consumer error:" ++ error.description]'/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/core
+          http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http
+          http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+ 
+    <flow name="outbox-scheduler-flow" doc:name="Outbox Scheduler" doc:id="47584bf2-e36d-4ef7-b822-74a05c26932a">
+ 
+        <scheduler doc:name="Poll every 30 seconds">
+            <scheduling-strategy>
+                <fixed-frequency frequency="30000" timeUnit="MILLISECONDS" />
+            </scheduling-strategy>
+        </scheduler>
+ 
+        <http:request config-ref="sysapi3"
+                      path="/api/db2/pending"
+                      doc:name="Call Sys API 3 - Fetch PENDING rows" />
+ 
+        <set-variable variableName="pending_rows"
+                      value="#[payload]"
+                      doc:name="Save PENDING rows" />
+ 
+        <foreach doc:name="For each PENDING row"
+                 collection="#[vars.pending_rows]">
+ 
+            <set-variable variableName="current_row"
+                          value="#[payload]"
+                          doc:name="Save current row" />
+ 
+            <http:request config-ref="sysapi4"
+                          method="POST"
+                          path="/api/queue/publish"
+                          doc:name="Call Sys API 4 - Publish to queue">
+                <http:body><![CDATA[#[output application/json
+---
+{
+    event_id: vars.current_row.event_id,
+    payload:  write(vars.current_row.payload, "application/json")
+}]]]></http:body>
+            </http:request>
+ 
+            <logger level="INFO"
+                    message="Published event: #[vars.current_row.event_id]"
+                    doc:name="Log published" />
+ 
+        </foreach>
+ 
+        <error-handler>
+            <on-error-continue type="ANY" doc:name="Log scheduler error">
+                <logger level="ERROR"
+                        message="Scheduler error: #[error.description]"
+                        doc:name="Log error" />
+            </on-error-continue>
+        </error-handler>
+ 
+    </flow>
+ 
+</mule>

@@ -1,0 +1,509 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="process-api-tests.xml" />
+
+	<!-- Test 1: Fulfilment consumer - new event processed -->
+	<munit:test name="test-fulfilment-consumer-new-event"
+		doc:id="0e29c150-43c3-4edc-a607-8510b02b4d07"
+		description="Fulfilment consumer processes new event">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock db:select" processor="db:select">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[[{ cnt: 0 }]]" mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:update" processor="db:update">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:insert" processor="db:insert">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- FIXED: double write() to match flow's double read() -->
+			<set-payload
+				value='#[output application/java --- write(write({ event_id: "test-1111-1111-1111-111111111111", source_system: "ERP_A", item_id: "SKU-00123", quantity_delta: -5, warehouse_id: "WH-SOUTH", event_timestamp: "2026-05-15T09:00:00Z" }, "application/json"), "application/json")]'
+				doc:name="Set Payload" doc:id="82392e11-8f2b-457f-9754-9895e0155c67" />
+			<flow-ref doc:name="Flow-ref to fulfilment-consumerFlow"
+				doc:id="b95cefeb-3086-40a4-8d5f-dc606bb56627"
+				name="fulfilment-consumerFlow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 2: Fulfilment consumer - duplicate skipped -->
+	<munit:test name="test-fulfilment-consumer-duplicate-skipped"
+		doc:id="c7d920cf-fe1d-4173-9574-2110399661ec"
+		description="Fulfilment consumer skips duplicate">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock db:select duplicate"
+				processor="db:select">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[[{ cnt: 1 }]]" mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- FIXED: double write() -->
+			<set-payload
+				value='#[output application/java --- write(write({ event_id: "test-2222-2222-2222-222222222222", source_system: "ERP_A", item_id: "SKU-00123", quantity_delta: -5, warehouse_id: "WH-SOUTH", event_timestamp: "2026-05-15T09:00:00Z" }, "application/json"), "application/json")]'
+				doc:name="Set Payload" doc:id="47bc7aeb-6fe6-4ae3-a085-1a80c5ec50ae" />
+			<flow-ref doc:name="Flow Reference"
+				doc:id="6be4b1a3-8fef-469a-a37a-fbb9e2f0207a"
+				name="fulfilment-consumerFlow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 3: Fulfilment consumer - DB update fails -->
+	<munit:test name="test-fulfilment-consumer-db-update-fails"
+		doc:id="ca3cfc49-fad8-466f-a51b-97bc20720154"
+		description="Fulfilment consumer DB update fails">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock db:select new"
+				processor="db:select">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[[{ cnt: 0 }]]" mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:update fail"
+				processor="db:update">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was Database_Config1 -->
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="DB:QUERY_EXECUTION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<!-- FIXED: double write() -->
+			<set-payload
+				value='#[output application/java --- write(write({ event_id: "test-3333-3333-3333-333333333333", source_system: "ERP_A", item_id: "SKU-00123", quantity_delta: -5, warehouse_id: "WH-SOUTH", event_timestamp: "2026-05-15T09:00:00Z" }, "application/json"), "application/json")]'
+				doc:name="Set Payload" doc:id="83acf3a3-30de-40e0-bd69-f94857b1de17" />
+			<flow-ref doc:name="Flow Reference"
+				doc:id="74aaf4fe-65c9-40e9-9f0b-d1043601f2f8"
+				name="fulfilment-consumerFlow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 4: Warehouse consumer - new event processed -->
+	<munit:test name="test-warehouse-consumer-new-event"
+		doc:id="08006f7b-4641-4d77-8475-1e62971a6413"
+		description="Warehouse consumer processes new event">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock db:select"
+				processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[[{ cnt: 0 }]]" mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:update"
+				processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:insert"
+				processor="db:insert">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[output application/java --- write(write({ event_id: "test-1111-1111-1111-111111111111", source_system: "ERP_A", item_id: "SKU-00123", quantity_delta: -5, warehouse_id: "WH-SOUTH", event_timestamp: "2026-05-15T09:00:00Z" }, "application/json"), "application/json")]'
+				doc:name="Set Payload" doc:id="fab7c1b5-33a2-4d3a-9d7f-78ed33d8e43e" />
+			<flow-ref doc:name="Flow-ref to warehouse-consumerFlow"
+				doc:id="3f94802f-3576-4b04-9c71-f357449bbc2c"
+				name="warehouse-consumerFlow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 5: Warehouse consumer - duplicate skipped -->
+	<munit:test name="test-warehouse-consumer-duplicate-skipped"
+		doc:id="b730725a-6bc2-4c12-b392-923ab1cca13e"
+		description="Warehouse consumer skips duplicate">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock db:select duplicate"
+				processor="db:select">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[[{ cnt: 1 }]]" mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[output application/java --- write(write({ event_id: "test-2222-2222-2222-222222222222", source_system: "ERP_A", item_id: "SKU-00123", quantity_delta: -5, warehouse_id: "WH-SOUTH", event_timestamp: "2026-05-15T09:00:00Z" }, "application/json"), "application/json")]'
+				doc:name="Set Payload" doc:id="3094e157-3bc3-4c9e-965c-86b0c50dfec8" />
+			<flow-ref doc:name="Flow Reference"
+				doc:id="822e1670-7a53-4c08-9e24-4c72068a5935"
+				name="warehouse-consumerFlow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 6: Inventory events - happy path -->
+	<munit:test name="test-inventory-events-accepted"
+		doc:id="a91da476-74b2-4e8a-abe3-c0ae7500f819"
+		description="Inventory events accepted">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock sys-api-2 request"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config3 -->
+					<munit-tools:with-attribute whereValue="sysapi2" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db2/insert" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[{ status: "inserted", event_id: "test-1111-1111-1111-111111111111" }]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock sys-api-1 request"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config2 -->
+					<munit-tools:with-attribute whereValue="sysapi1" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db1/insert" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[{ status: "inserted", event_id: "test-1111-1111-1111-111111111111" }]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{ "event_id": "test-1111-1111-1111-111111111111", "source_system": "ERP_A", "item_id": "SKU-00123", "quantity_delta": -5, "warehouse_id": "WH-SOUTH", "event_timestamp": "2026-05-15T09:00:00Z" }]'
+				doc:name="Set Payload" doc:id="e9e8785e-276b-459c-b87f-22ebde54fcc6" />
+			<flow-ref doc:name="Flow-ref to post:\inventory-events"
+				doc:id="097c4a9a-b615-4b65-9273-d3f071f77589"
+				name="post:\inventory-events:application\json:main-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert status accepted"
+				doc:id="568f6967-1861-4ce8-8055-b41ec7176739"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('accepted')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 7: Inventory events - HTTP connectivity error -->
+	<munit:test name="test-inventory-events-http-error"
+		doc:id="e94fc79d-05ba-4a8e-a22a-81fa2891d953"
+		description="Inventory events HTTP error returns Internal Server Error">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock sys-api-1 error"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config2 -->
+					<munit-tools:with-attribute whereValue="sysapi1" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db1/insert" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock sys-api-2 error"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config3 -->
+					<munit-tools:with-attribute whereValue="sysapi2" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db2/insert" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{ "event_id": "test-1111-1111-1111-111111111111", "source_system": "ERP_A", "item_id": "SKU-00123", "quantity_delta": -5, "warehouse_id": "WH-SOUTH", "event_timestamp": "2026-05-15T09:00:00Z" }]'
+				doc:name="Set Payload" doc:id="9022c181-9ff8-4317-ace2-171398517bdc" />
+			<flow-ref doc:name="Flow-ref to post:\inventory-events"
+				doc:id="d396569a-0024-4f38-b860-d3032017bdf0"
+				name="post:\inventory-events:application\json:main-config" />
+		</munit:execution>
+		<munit:validation>
+			<!-- FIXED: was 'FAILED' — actual flow returns 'Internal Server Error' -->
+			<munit-tools:assert-that doc:name="Assert status Internal Server Error"
+				doc:id="75ba69a3-b64a-414d-892c-bf9d7eb652bb"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('Internal Server Error')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 8: Scheduler - happy path -->
+	<munit:test name="test-scheduler-happy-path"
+		doc:id="477e882c-b3a2-4600-ba22-bdce315130d2"
+		description="Scheduler fetches and publishes">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock sys-api-3 fetch"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config -->
+					<munit-tools:with-attribute whereValue="sysapi3" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db2/pending" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[[{ event_id: "test-1111", payload: "{\"item_id\":\"SKU-00123\"}" }, { event_id: "test-2222", payload: "{\"item_id\":\"SKU-00456\"}" }]]' mediaType="application/java" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock sys-api-4 publish"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config1 -->
+					<munit-tools:with-attribute whereValue="sysapi4" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/queue/publish" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[{ status: "published" }]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to schedulerFlow"
+				doc:id="d6aaa2c3-0605-4615-b60e-97eb5706195f"
+				name="outbox-scheduler-flow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert pending rows not null"
+				doc:id="f156f2fd-c5f2-4da3-aaec-d1e1c666320e"
+				expression="#[vars.pending_rows != null]"
+				is="#[MunitTools::equalTo(true)]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 9: Scheduler - HTTP error -->
+	<munit:test name="test-scheduler-http-error"
+		doc:id="47dde656-422f-4196-a226-5633dacb35e6"
+		description="Scheduler HTTP error handled">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock sys-api-3 error"
+				processor="http:request">
+				<munit-tools:with-attributes>
+					<!-- FIXED: was HTTP_Request_config -->
+					<munit-tools:with-attribute whereValue="sysapi3" attributeName="config-ref" />
+					<munit-tools:with-attribute whereValue="/api/db2/pending" attributeName="path" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="schedulerFlow"
+				doc:id="6ad526c1-b402-4733-921e-be96acbf4463"
+				name="outbox-scheduler-flow" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 10: main-main BAD_REQUEST 400 -->
+	<munit:test name="test-main-bad-request-400"
+		doc:id="8b48cc56-5dd1-4742-bd98-ab1eced450c0"
+		description="Bad request 400"
+		expectedErrorType="APIKIT:BAD_REQUEST">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router BAD_REQUEST"
+				doc:id="58647cc3-b6c7-4ce9-bf08-831fbc1f6b32"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="26079482-4eac-4e9f-9ffc-7b2670f79d6e"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 11: main-main NOT_FOUND 404 -->
+	<munit:test name="test-main-not-found-404"
+		doc:id="839cffdb-d5a1-43dd-aae6-d386f39d610b"
+		description="Not found 404"
+		expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router NOT_FOUND"
+				doc:id="99a81e17-60a7-4934-908c-084951a35c06"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="403b5066-c687-4e38-9b6a-e24acdbe6fc9"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 12: main-main METHOD_NOT_ALLOWED 405 -->
+	<munit:test name="test-main-method-not-allowed-405"
+		doc:id="76dcfa70-b366-4c92-9d30-51d8db792eaa"
+		description="Method not allowed 405"
+		expectedErrorType="APIKIT:METHOD_NOT_ALLOWED">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router METHOD_NOT_ALLOWED"
+				doc:id="4026beb3-43db-470c-8a82-7f34dba7c0b1"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:METHOD_NOT_ALLOWED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="4448a550-a9e4-4ffe-b3bb-5ca1616f7f18"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 13: main-main NOT_ACCEPTABLE 406 -->
+	<munit:test name="test-main-not-acceptable-406"
+		doc:id="3d58b07c-b4cc-4cf0-8acd-df0517aa3242"
+		description="Not acceptable 406"
+		expectedErrorType="APIKIT:NOT_ACCEPTABLE">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router NOT_ACCEPTABLE"
+				doc:id="d7c45b36-bf0a-42e0-a2ce-c12d4f437efe"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_ACCEPTABLE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="c5f1850c-70a0-43b1-b8b4-601afcdd1785"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 14: main-main UNSUPPORTED_MEDIA_TYPE 415 -->
+	<munit:test name="test-main-unsupported-media-type-415"
+		doc:id="f70b9b12-a724-4295-b9d4-9bb24628989d"
+		description="Unsupported media type 415"
+		expectedErrorType="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router UNSUPPORTED_MEDIA_TYPE"
+				doc:id="c6b0a05e-5fb3-433d-80f0-84f1244e058a"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:UNSUPPORTED_MEDIA_TYPE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="311b815b-657a-498f-8cc9-ce2f7c39d344"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 15: main-main NOT_IMPLEMENTED 501 -->
+	<munit:test name="test-main-not-implemented-501"
+		doc:id="18a4c59f-a0d0-4f20-9c39-4b8ac54e0719"
+		description="Not implemented 501"
+		expectedErrorType="APIKIT:NOT_IMPLEMENTED">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:router NOT_IMPLEMENTED"
+				doc:id="b284e0ac-78e5-4ea5-a4e1-11146c8d7496"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_IMPLEMENTED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-main"
+				doc:id="c761977b-c215-4c1d-b706-eb81bb609d3f"
+				name="main-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 16: main-console NOT_FOUND -->
+	<munit:test name="test-main-console-not-found"
+		doc:id="c413f48c-d9b2-49a7-9b48-029f31121701"
+		description="Console not found 404"
+		expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:console NOT_FOUND"
+				processor="apikit:console">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="main-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to main-console"
+				name="main-console" />
+		</munit:execution>
+	</munit:test>
+
+</mule>

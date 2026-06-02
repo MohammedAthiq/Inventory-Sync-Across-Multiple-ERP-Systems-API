@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="sys-api-4-test.xml" />
+
+	<!-- Test 1: BAD_REQUEST 400 -->
+	<munit:test name="BAD-REQUEST-sys-api-4-test-sys-api-4-mainTest"
+		doc:id="43d4e2a0-9eee-4e46-904d-2091515bf6e8"
+		description="Bad request 400"
+		expectedErrorType="APIKIT:BAD_REQUEST">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="20011bd6-6838-42c2-b036-58952ed62ac1"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="429ddcd7-b313-4fe4-b005-12ed26040327"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 2: NOT_FOUND 404 -->
+	<munit:test name="NOT-FOUND-sys-api-4-test-sys-api-4-mainTest1"
+		doc:id="0c0b8616-1c30-4aef-98a4-579c30691b14"
+		description="Not found 404"
+		expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="3e95e498-a444-4248-b51d-c83c9d3ea8e3"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="35424072-1d6f-4b19-b90c-dc52ece260fe"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 3: METHOD_NOT_ALLOWED 405 -->
+	<munit:test name="METHOD_NOT_ALLOWED-sys-api-4-test-sys-api-4-mainTest"
+		doc:id="4f8ae4a4-fe5d-4750-9200-b088c133d668"
+		description="Method not allowed 405"
+		expectedErrorType="APIKIT:METHOD_NOT_ALLOWED">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="877d974e-fe4d-4f2e-94a3-9f7443d49c76"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:METHOD_NOT_ALLOWED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="129e6a6c-96df-47b4-b072-dd9009724758"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 4: NOT_ACCEPTABLE 406 -->
+	<munit:test name="NOT_ACCEPTABLE-sys-api-4-test-sys-api-4-mainTest1"
+		doc:id="fc2d4743-4b25-4b0b-acee-82c3288f174b"
+		description="Not acceptable 406"
+		expectedErrorType="APIKIT:NOT_ACCEPTABLE">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="51eccd7f-4823-4cdd-84a7-7a91d3ae2e23"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_ACCEPTABLE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="5066439d-3fdc-4f68-a9fa-0c760394e128"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 5: UNSUPPORTED_MEDIA_TYPE 415 -->
+	<munit:test name="UNSUPPORTED_MEDIA_TYPE-sys-api-4-test-sys-api-4-mainTest"
+		doc:id="c1287585-eb41-49fa-bd9e-da2a60037a6f"
+		description="Unsupported media type 415"
+		expectedErrorType="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="83e3d23c-a9e0-4cd6-93ce-95022384d04f"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:UNSUPPORTED_MEDIA_TYPE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="ad43276e-1dc8-4533-b0d6-7eb8c040965c"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 6: NOT_IMPLEMENTED 501 -->
+	<munit:test name="NOT_IMPLEMENTED-sys-api-4-test-sys-api-4-mainTest1"
+		doc:id="dc503028-3428-4903-8908-98390ada4177"
+		description="Not implemented 501"
+		expectedErrorType="APIKIT:NOT_IMPLEMENTED">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock when"
+				doc:id="67c2369d-e132-498a-8901-faa34dfda302"
+				processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_IMPLEMENTED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-main"
+				doc:id="a286ac0c-41a8-419d-8bfd-dd9a22eba3f2"
+				name="sys-api-4-main" />
+		</munit:execution>
+	</munit:test>
+
+	<!-- Test 7: FIXED — Happy path — correct doc:ids -->
+	<munit:test name="sys-api-4-test-post:\queue\publish:application\json:sys-api-4-configTest"
+		doc:id="7074a55b-2302-4d5c-9c57-5f4e7e767d58"
+		description="Happy path - publish to both queues and update DB">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock jms:publish warehouse"
+				doc:id="4f90523c-796e-4da1-a78b-16d95ab4b630"
+				processor="jms:publish">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="baa5b9ae-288e-4272-aee8-15aaf699e151" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[true]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock jms:publish fulfilment"
+				doc:id="d825acd8-3088-4490-9db5-71f9b4c7c8f7"
+				processor="jms:publish">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="e945e894-c25f-4539-9634-7351590af383" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[true]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:update"
+				doc:id="4a7269a3-f362-461a-b6a8-c648b1d271c1"
+				processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="58fb5633-04fd-4d9e-adec-b94b1661f176" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[1]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{ "event_id": "test-1111-1111-1111-111111111111", "payload": "{\"item_id\":\"SKU-00123\",\"quantity_delta\":-5}" }]'
+				doc:name="Set Payload" doc:id="15f1ce91-2dba-4c01-ac17-1336b90291a2" />
+			<flow-ref doc:name="Flow-ref to post:\queue\publish"
+				doc:id="bf3e18c2-6bed-4fad-9c77-7f2f52e346fb"
+				name="post:\queue\publish:application\json:sys-api-4-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert status is published"
+				doc:id="ff0740c2-39b5-4924-bc8e-534fc183a7ba"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('published')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 8: FIXED — JMS fails — correct doc:id + correct validation -->
+	<munit:test name="JMS-PUBLISH-FAILS-sys-api-4-testTest"
+		doc:id="887b48b2-56c7-4b90-9d3b-6971559a6e2f"
+		description="JMS publish fails returns error payload">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock jms:publish warehouse fail"
+				doc:id="b35456ae-1278-4d61-8c2c-8d3ad83c4788"
+				processor="jms:publish">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="baa5b9ae-288e-4272-aee8-15aaf699e151" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="JMS:PUBLISHING" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{ "event_id": "test-1111-1111-1111-111111111111", "payload": "{\"item_id\":\"SKU-00123\",\"quantity_delta\":-5}" }]'
+				doc:name="Set Payload" doc:id="36552a98-e255-4ecd-a32a-50df49549b43" />
+			<flow-ref doc:name="Flow Reference"
+				doc:id="a41e8127-5f1c-4fb7-b1bf-c25e0bc6784c"
+				name="post:\queue\publish:application\json:sys-api-4-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert status is Internal Server Error"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('Internal Server Error')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 9: FIXED — DB update fails — correct doc:ids + correct validation -->
+	<munit:test name="DB-update-sys-api-4-testTest"
+		doc:id="eda5756e-5651-4dcc-8d74-5e5ec0ab536d"
+		description="DB update fails returns error payload">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock jms:publish warehouse ok"
+				processor="jms:publish">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="baa5b9ae-288e-4272-aee8-15aaf699e151" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[true]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock jms:publish fulfilment ok"
+				processor="jms:publish">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="e945e894-c25f-4539-9634-7351590af383" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#[true]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock db:update fail"
+				doc:id="797eaa7a-157e-4109-b9a1-463c6c288f7e"
+				processor="db:update">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="58fb5633-04fd-4d9e-adec-b94b1661f176" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="DB:QUERY_EXECUTION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload
+				value='#[{ "event_id": "test-1111-1111-1111-111111111111", "payload": "{\"item_id\":\"SKU-00123\",\"quantity_delta\":-5}" }]'
+				doc:name="Set Payload" doc:id="2b275628-bdc5-4055-b92c-66e7a2fc0517" />
+			<flow-ref doc:name="Flow Reference"
+				doc:id="e03123a1-e89e-495f-99fd-6e2e0a0765d7"
+				name="post:\queue\publish:application\json:sys-api-4-config" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert status is Internal Server Error"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('Internal Server Error')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- Test 10: Console NOT_FOUND — unchanged -->
+	<munit:test name="test-console-not-found"
+		doc:id="5f2d5c3e-a506-4b84-baa1-b00b1b46c277"
+		description="Console not found 404"
+		expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="Mock apikit:console NOT_FOUND"
+				processor="apikit:console">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="sys-api-4-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="Flow-ref to sys-api-4-console"
+				name="sys-api-4-console" />
+		</munit:execution>
+	</munit:test>
+
+</mule>

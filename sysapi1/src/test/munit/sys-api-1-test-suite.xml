@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ 
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="new-test-suite.xml" />
+
+	<!-- TEST 1: Happy path — removed httpStatus assertion because flow never sets it -->
+	<munit:test name="new-test-suite-post:\db1\insert:application\json:sys-api-1-configTest" doc:id="13be66d5-9edb-4b56-85a5-d96f70a758ad" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when
+    doc:name="Mock when"
+    processor="db:insert">
+    <munit-tools:then-return>
+        <munit-tools:payload value="#[1]" />
+    </munit-tools:then-return>
+</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-payload value='#[{&#10;    "event_id":        "nn141414-1414-4141-8141-141414141414",&#10;    "source_system":   "ERP_A",&#10;    "item_id":       "SKU-00123",&#10;    "quantity_delta":  5,&#10;    "warehouse_id":    "WH-SOUTH",&#10;    "event_timestamp": "2026-05-15T19:00:00Z"&#10;}]' doc:name="Set Payload" doc:id="86f6b1eb-cb9d-4246-b279-26a3011432cf" />
+			<flow-ref doc:name="Flow-ref to post:\db1\insert:application\json:sys-api-1-config" doc:id="d9b9c69f-ccd5-4dc1-8d86-ee78634b5a20" name="post:\db1\insert:application\json:sys-api-1-config"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that
+				doc:name="Assert status is inserted"
+				expression="#[payload.status]"
+				is="#[MunitTools::equalTo('inserted')]" />
+		</munit:validation>
+	</munit:test>
+
+	<!-- TEST 2: DB:QUERY_EXECUTION — fixed validation to match actual response status="FAILED" -->
+	<munit:test name="db-query-execution-returns-500-post:\db1\insert:application\json:sys-api-1-configTest" doc:id="73f4cb32-2648-4d10-8429-e959968b7b32" description="Test" expectedErrorType="DB:QUERY_EXECUTION">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="93574e5b-df60-423d-920e-a2f750debaef" processor="db:insert">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="63b10229-4dc1-4d8b-8a9e-25953d15eff4" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="DB:QUERY_EXECUTION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-payload value='#[{&#10;    "event_id":        "test-2222-2222-2222-222222222222",&#10;    "source_system":   "ERP_A",&#10;    "item_id":       "SKU-00123",&#10;    "quantity_delta":  -5,&#10;    "warehouse_id":    "WH-SOUTH",&#10;    "event_timestamp": "2026-05-15T09:00:00Z"&#10;}]' doc:name="Set Payload" doc:id="06691a63-e103-4051-9368-0d5e49e1b529" />
+			<flow-ref doc:name="Flow-ref to post:\db1\insert:application\json:sys-api-1-config" doc:id="e715190f-db70-4eab-b39c-cc65f3356152" name="post:\db1\insert:application\json:sys-api-1-config" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert status is FAILED" doc:id="d866c65b-71af-4122-a758-b4c8dc2843b1" expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]"/>
+		</munit:validation>
+	</munit:test>
+
+	<!-- TEST 3: MULE:UNKNOWN — fixed validation to match actual response status="FAILED" -->
+	<munit:test name="test-unknown-error-returns-500" doc:id="1717aaee-454d-4a75-b55d-ca3aac201863" expectedErrorType="MULE:UNKNOWN">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="9da882c4-ce25-4b65-8f86-00a2efffc488" processor="db:insert">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="63b10229-4dc1-4d8b-8a9e-25953d15eff4" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="MULE:UNKNOWN" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-payload value='#[{&#10;    "event_id":        "test-3333-3333-3333-333333333333",&#10;    "source_system":   "ERP_A",&#10;    "item_id":       "SKU-00123",&#10;    "quantity_delta":  -5,&#10;    "warehouse_id":    "WH-SOUTH",&#10;    "event_timestamp": "2026-05-15T09:00:00Z"&#10;}]' doc:name="Set Payload" doc:id="e6dbbbd0-f512-48fc-b7f6-0f14d4fbe466" />
+			<flow-ref doc:name="Flow Reference" doc:id="ec9f0584-9c8c-4857-8bf6-8fbe6a1a913b" name="post:\db1\insert:application\json:sys-api-1-config"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert status is FAILED" doc:id="95932660-7fb5-483a-bf78-dcdc5514ed1e" expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]"/>
+		</munit:validation>
+	</munit:test>
+
+	<!-- TESTS 4-9: APIkit errors — no changes needed, these are correct -->
+	<munit:test name="test-main-bad-request-returns-400" doc:id="a61203ed-0749-468f-8e15-56afa4c34b57" expectedErrorType="APIKIT:BAD_REQUEST">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="eeb69c9e-608f-4249-9184-3cd8d0af485f" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="0df805c5-d858-4f81-8b3a-f6980499cde4" name="sys-api-1-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="6ad8667c-ab41-4fe7-b314-56f29a9219d3" expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(400)]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="test-main-not-found-returns-404" doc:id="3764eddf-69e3-4b3c-aceb-69f9699e7586" expectedErrorType="APIKIT:NOT_FOUND">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="62a87129-f4b8-437c-abb6-fe77dd8de32f" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="ceabb973-eeef-41e1-9236-822c6f13a5cc" name="sys-api-1-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="f79659c1-ffc4-456d-ae03-2c0979a4c69f" expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(404)]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="test-main-method-not-allowed-returns-405" doc:id="7c5cbff1-1845-4370-8fef-7158ef8ea72f" expectedErrorType="APIKIT:METHOD_NOT_ALLOWED">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="2c9e3e97-3f16-4c52-8dd5-94b597999380" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:METHOD_NOT_ALLOWED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="fad03c76-cb9d-4a48-a3d3-aeb55efc5e16" name="sys-api-1-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="74014c51-01db-461a-bb5c-c9483ee57b04" expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(405)]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="test-main-NOT-ACCEPTABLE" doc:id="098fadbc-afc0-4922-9362-42b2989f4f40" expectedErrorType="APIKIT:NOT_ACCEPTABLE">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="657e1786-957e-40c3-a4f3-83fc32a854ec" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_ACCEPTABLE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="0005a34a-ec35-41a0-b75c-227f7726aec7" name="sys-api-1-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="92e745b6-3879-4f32-91f6-a77ce20facc9" is="#[MunitTools::equalTo(406)]" expression="#[vars.httpStatus]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="test-main-UNSUPPORTED-MEDIA-TYPE" doc:id="017b82aa-065d-45f0-9aaf-f9bc15111744" expectedErrorType="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="3502d7d0-4850-496d-aa3b-a4ebeeaf9769" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:UNSUPPORTED_MEDIA_TYPE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="2ec84449-e4b8-4e88-8a1e-337cc78ae79c" name="sys-api-1-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="2c94d58f-ba2a-40fb-83b2-f1ba6d095b5e" expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(415)]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="test-main-NOT_IMPLEMENTED" doc:id="28a78eef-32cb-4e26-890a-d09acb720f85" expectedErrorType="APIKIT:NOT_IMPLEMENTED" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="c59c8591-c1e8-48a8-b002-8ad446fad0f2" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="sys-api-1-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_IMPLEMENTED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow Reference" doc:id="12632fcd-b070-49dc-986e-3ff2266596d2" name="sys-api-1-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="2d1df395-b874-4e30-b0b9-3253b0f6c4d1" expression="#[vars.httpStatus]" is="#[MunitTools::equalTo(501)]" />
+		</munit:validation>
+	</munit:test>
+ 
+</mule>

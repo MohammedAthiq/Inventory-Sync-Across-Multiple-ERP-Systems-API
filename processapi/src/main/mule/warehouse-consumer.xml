@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ 
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:jms="http://www.mulesoft.org/schema/mule/jms"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<flow name="warehouse-consumerFlow" doc:id="afc829dd-6601-4b3b-aadf-937afbf1e512" >
+		<jms:listener doc:name="On New Message" doc:id="6ccb590b-73b8-4b08-8ca5-2370311ba95f" config-ref="JMS_Config" destination="warehouse.inventory.events">
+			<jms:consumer-type >
+				<jms:queue-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<ee:transform doc:name="Transform Message" doc:id="3e7e5631-5074-4e18-819e-b383e68fe104">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+if (payload is String)
+    read(
+        read(payload as String, "application/json"),
+        "application/json"
+    )
+else
+    payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="4add2e44-a78e-4248-ac42-b3e767b91d3f" variableName="warehouse_event"/>
+		<db:select doc:name="Select" doc:id="2a23f68d-4625-47af-89c6-207112bc632e" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT COUNT(*) AS cnt
+FROM warehouse_processed_events
+WHERE event_id = :event_id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	event_id: vars.warehouse_event.event_id
+}]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice" doc:id="8a59ac69-4b5e-4546-8603-d50bf19874dc" >
+			<when expression="#[payload[0].cnt &gt; 0]">
+				<logger level="INFO" doc:name="Logger" doc:id="2b23ac80-9424-4643-a25e-932ff4014757" message="Duplicate — skipping: #[vars.warehouse_event.event_id]"/>
+			</when>
+			<otherwise >
+				<db:update doc:name="Update" doc:id="8a73223f-a2f6-440c-a0ad-906cf56a52b3" config-ref="Database_Config">
+					<db:sql ><![CDATA[UPDATE warehouse_stock
+SET quantity = quantity + :delta,
+    last_updated = NOW()
+WHERE item_id = :item_id
+AND warehouse_id = :warehouse_id]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{
+    delta:        vars.warehouse_event.quantity_delta,
+    item_id:      vars.warehouse_event.item_id,
+    warehouse_id: vars.warehouse_event.warehouse_id
+}]]]></db:input-parameters>
+				</db:update>
+				<db:insert doc:name="Insert" doc:id="d1a103b5-90fa-43a3-be10-bd3fab1bceb5" config-ref="Database_Config">
+					<db:sql ><![CDATA[INSERT INTO warehouse_processed_events (event_id)
+VALUES (:event_id)]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{ event_id: vars.warehouse_event.event_id }]]]></db:input-parameters>
+				</db:insert>
+				<logger level="INFO" doc:name="Logger" doc:id="915f2b24-c4ad-4fde-a0e4-6ec959df44e7" message="Warehouse updated — item: #[vars.warehouse_event.item_id], delta: #[vars.warehouse_event.quantity_delta]"/>
+			</otherwise>
+		</choice>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="d34dc187-66ee-4f1a-b904-15828cc99ba4" type="ANY">
+				<logger level="ERROR" doc:name="Logger" doc:id="02bb571c-549c-4fef-9eb7-ea602dee8bbd" message='#["Warehouse consumer error:" ++ error.description]'/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>
